@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>瑞 RAY 電子病歷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+<style>
+/* VOICE clinical and calm: a card a nurse reads in five seconds
+   IDEA the emergency medical ID card / hospital wristband carried in a wallet
+   PICTURE the card itself: red allergy band on top, name large, facts in ruled rows
+   COLOUR white card, ink #14181f, alert red #c8102e, soft red field #fde8ea, slate panel
+   TYPE Noto Sans TC / JP 900 for name and alert, 400-500 for rows
+   LAYOUT name + language switch across the top, red alert band, two columns of sections; one column under 600px */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f3,#0e1116);--card:light-dark(#ffffff,#171b22);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#9aa3b1);--rule:light-dark(#e3e6eb,#2a303a);--red:light-dark(#c8102e,#ff5a6e);--redbg:light-dark(#fde8ea,#3a1219);--panel:light-dark(#f6f7f9,#1d222b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Noto Sans JP","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+:lang(ja) body,html:lang(ja) body{font-family:"Noto Sans JP","Noto Sans TC","Hiragino Sans",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:980px;margin:0 auto;padding:clamp(16px,4vw,40px) max(4vw,16px) 40px}
+.card{background:var(--card);border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(20,24,31,.06);overflow:hidden}
+.top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px;padding:22px clamp(18px,3vw,32px) 18px}
+.kind{margin:0 0 4px;font-size:14px;font-weight:500;color:var(--mute)}
+.name{margin:0;font-size:clamp(34px,6vw,52px);line-height:1.05;letter-spacing:-.02em;font-weight:900}
+.name small{font-size:.5em;font-weight:700;color:var(--mute);margin-inline-start:.3em;letter-spacing:0}
+.facts{margin:8px 0 0;font-size:16px;color:var(--mute)}
+.facts b{color:var(--ink);font-weight:700}
+.lang{display:flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--rule);border-radius:12px}
+.lang button{font:inherit;font-size:15px;font-weight:700;min-height:44px;min-width:64px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:var(--mute);cursor:pointer}
+.lang button:hover{color:var(--ink)}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.lang button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+<main class="wrap">
+<article class="card" id="card">
+<header class="top">
+  <div>
+    <p class="kind" id="kind">電子病歷表</p>
+    <h1 class="name" id="name">瑞<small>RAY</small></h1>
+    <p class="facts" id="facts"></p>
+  </div>
+  <nav class="lang" aria-label="Language">
+    <button type="button" id="b-zh" data-l="zh" aria-pressed="true">中文</button>
+    <button type="button" id="b-en" data-l="en" aria-pressed="false">English</button>
+    <button type="button" id="b-ja" data-l="ja" aria-pressed="false">日本語</button>
+  </nav>
+</header>
+
+<style>
+.alert{background:var(--red);color:#fff;padding:18px clamp(18px,3vw,32px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px 28px}
+.alert h2{grid-column:1/-1;margin:0;font-size:15px;font-weight:700;opacity:.92}
+.al{display:flex;flex-direction:column}
+.al span{font-size:14px;opacity:.9}
+.al b{font-size:clamp(20px,3vw,26px);line-height:1.2;font-weight:900}
+</style>
+<section class="alert" aria-labelledby="al-h">
+  <h2 id="al-h"></h2>
+  <div class="al"><span id="al1k"></span><b id="al1v"></b></div>
+  <div class="al"><span id="al2k"></span><b id="al2v"></b></div>
+  <div class="al"><span id="al3k"></span><b id="al3v"></b></div>
+</section>
+
+<style>
+.body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(20px,4vw,48px);padding:8px clamp(18px,3vw,32px) 24px}
+.sec{padding-top:18px}
+.sec.full{grid-column:1/-1}
+.sec h3{margin:0 0 6px;font-size:18px;font-weight:900;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.sec.red h3{color:var(--red);border-color:var(--red)}
+dl{margin:0}
+.row{display:grid;grid-template-columns:minmax(7em,40%) minmax(0,1fr);gap:12px;padding:11px 0;border-bottom:1px solid var(--rule)}
+dt{color:var(--mute);font-size:15px}
+dd{margin:0;font-weight:500}
+.row.hl dd{font-weight:900}
+.row.hl.warn dd{color:var(--red)}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.body{grid-template-columns:minmax(0,1fr)}.sec.full{grid-column:auto}.row{grid-template-columns:minmax(6.5em,38%) minmax(0,1fr)}}
+</style>
+<div class="body">
+  <section class="sec red"><h3 id="h-al"></h3><dl id="d-al"></dl></section>
+  <section class="sec"><h3 id="h-ba"></h3><dl id="d-ba"></dl></section>
+  <section class="sec full"><h3 id="h-he"></h3><dl id="d-he"></dl></section>
+</div>
+
+<style>
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;padding:14px clamp(18px,3vw,32px);background:var(--panel);border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+</style>
+<footer class="foot"><span id="upd"></span><span id="note"></span></footer>
+</article>
+</main>
+
+<script>
+{
+const DOB = [1980, 1, 31];
+const UPDATED = [2026, 12, 7];
+
+const T = {
+  zh: {
+    html: "zh-Hant-TW", title: "瑞 RAY 電子病歷",
+    kind: "電子病歷表", name: "瑞", alt: "RAY",
+    facts: a => `<b>女</b>・<b class="num">${a} 歲</b>・血型 <b>AB</b>`,
+    alH: "過敏提示",
+    al: [["藥物過敏", "無"], ["皮膚過敏", "塵蟎（會癢）"], ["食物過敏", "無"]],
+    hAl: "過敏史", hBa: "基本資料", hHe: "健康狀況",
+    allergy: [
+      ["藥物過敏", "無已知藥物過敏", "hl"],
+      ["皮膚過敏", "有", "hl warn"],
+      ["過敏原", "塵蟎", "hl warn"],
+      ["過敏反應", "癢"],
+      ["處理方式", "擦藥膏＋吃抗過敏藥"],
+      ["食物過敏", "無", "hl"]
+    ],
+    basic: a => [
+      ["姓名", "瑞（RAY）"],
+      ["出生日期", `<span class="num">1980 年 1 月 31 日</span>`],
+      ["年齡", `<span class="num">${a} 歲</span>`],
+      ["性別", "女"],
+      ["血型", "AB 型"],
+      ["身高", `<span class="num">165 cm</span>`],
+      ["體重", `<span class="num">55 kg</span>`],
+      ["國籍", "台灣"],
+      ["慣用語言", "中文"]
+    ],
+    health: [["慢性病", "無", "hl"]],
+    upd: d => `最後更新：${d[0]} 年 ${d[1]} 月 ${d[2]} 日`,
+    note: "本表由本人提供，僅供就醫參考"
+  },
+  en: {
+    html: "en", title: "RAY Medical Record",
+    kind: "Medical Record", name: "RAY", alt: "瑞",
+    facts: a => `<b>Female</b> · <b class="num">${a} years old</b> · Blood type <b>AB</b>`,
+    alH: "Allergy alert",
+    al: [["Drug allergies", "None known (NKDA)"], ["Skin allergy", "House dust mites (itching)"], ["Food allergies", "None"]],
+    hAl: "Allergies", hBa: "Personal information", hHe: "Medical conditions",
+    allergy: [
+      ["Drug allergies", "No Known Drug Allergies (NKDA)", "hl"],
+      ["Skin allergy", "Yes", "hl warn"],
+      ["Allergen", "House dust mites", "hl warn"],
+      ["Reaction", "Itching"],
+      ["Treatment", "Topical ointment + oral antihistamine"],
+      ["Food allergies", "No known food allergies", "hl"]
+    ],
+    basic: a => [
+      ["Name", "RAY (瑞)"],
+      ["Date of birth", `<span class="num">31 Jan 1980</span> <span class="num">(1980-01-31)</span>`],
+      ["Age", `<span class="num">${a}</span>`],
+      ["Sex", "Female"],
+      ["Blood type", "AB"],
+      ["Height", `<span class="num">165 cm</span>`],
+      ["Weight", `<span class="num">55 kg</span>`],
+      ["Nationality", "Taiwan"],
+      ["Preferred language", "Chinese (Mandarin)"]
+    ],
+    health: [["Chronic conditions", "None", "hl"]],
+    upd: d => `Last updated: ${d[0]}-${String(d[1]).padStart(2,"0")}-${String(d[2]).padStart(2,"0")}`,
+    note: "Provided by the patient for medical reference"
+  },
+  ja: {
+    html: "ja", title: "瑞 RAY 医療記録",
+    kind: "医療記録", name: "瑞", alt: "RAY",
+    facts: a => `<b>女性</b>・<b class="num">${a} 歳</b>・血液型 <b>AB</b>`,
+    alH: "アレルギー注意",
+    al: [["薬物アレルギー", "なし"], ["皮膚アレルギー", "ダニ（かゆみ）"], ["食物アレルギー", "なし"]],
+    hAl: "アレルギー歴", hBa: "基本情報", hHe: "健康状態",
+    allergy: [
+      ["薬物アレルギー", "既知の薬物アレルギーなし", "hl"],
+      ["皮膚アレルギー", "あり", "hl warn"],
+      ["アレルゲン", "ダニ（ハウスダスト）", "hl warn"],
+      ["症状", "かゆみ"],
+      ["対処法", "塗り薬＋抗アレルギー薬（内服）"],
+      ["食物アレルギー", "既知の食物アレルギーなし", "hl"]
+    ],
+    basic: a => [
+      ["氏名", "瑞（RAY）"],
+      ["生年月日", `<span class="num">1980年1月31日</span>`],
+      ["年齢", `<span class="num">${a} 歳</span>`],
+      ["性別", "女性"],
+      ["血液型", "AB型"],
+      ["身長", `<span class="num">165 cm</span>`],
+      ["体重", `<span class="num">55 kg</span>`],
+      ["国籍", "台湾"],
+      ["使用言語", "中国語（北京語）"]
+    ],
+    health: [["慢性疾患", "なし", "hl"]],
+    upd: d => `最終更新：${d[0]}年${d[1]}月${d[2]}日`,
+    note: "本人提供の情報です（診療の参考用）"
+  }
+};
+
+const age = () => {
+  const n = new Date();
+  let a = n.getFullYear() - DOB[0];
+  if (n.getMonth() + 1 < DOB[1] || (n.getMonth() + 1 === DOB[1] && n.getDate() < DOB[2])) a--;
+  return a;
+};
+const $ = id => document.getElementById(id);
+const rows = list => list.map(([k, v, c]) => `<div class="row ${c || ""}"><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+
+const render = l => {
+  const t = T[l] || T.zh, a = age();
+  document.documentElement.lang = t.html;
+  document.title = t.title;
+  $("kind").textContent = t.kind;
+  $("name").innerHTML = `${t.name}<small>${t.alt}</small>`;
+  $("facts").innerHTML = t.facts(a);
+  $("al-h").textContent = t.alH;
+  t.al.forEach(([k, v], i) => { $("al" + (i + 1) + "k").textContent = k; $("al" + (i + 1) + "v").textContent = v; });
+  $("h-al").textContent = t.hAl; $("h-ba").textContent = t.hBa; $("h-he").textContent = t.hHe;
+  $("d-al").innerHTML = rows(t.allergy);
+  $("d-ba").innerHTML = rows(t.basic(a));
+  $("d-he").innerHTML = rows(t.health);
+  $("upd").textContent = t.upd(UPDATED);
+  $("note").textContent = t.note;
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l === l)));
+};
+
+const pick = () => {
+  const h = location.hash.slice(1);
+  return T[h] ? h : "zh";
+};
+
+document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => {
+  const l = b.dataset.l;
+  render(l);
+  try { if (l === "zh") { history.replaceState(null, "", location.pathname + location.search); } else { location.hash = l; } } catch (e) {}
+}));
+window.addEventListener("hashchange", () => render(pick()));
+render(pick());
+}
+</script>
+</body>
+</html>
